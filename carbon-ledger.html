@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carbon Ledger — Track your climate footprint</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#16241F;
+  --ink-soft:#3C4A44;
+  --paper:#ECEEE5;
+  --paper-deep:#DEE3D6;
+  --card:#F5F6F0;
+  --moss:#3F6B4F;
+  --moss-deep:#24402F;
+  --rust:#A6432B;
+  --amber:#C68A3D;
+  --slate:#2E5266;
+  --line:rgba(22,36,31,0.14);
+  --line-strong:rgba(22,36,31,0.28);
+  --radius:2px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Source Serif 4', serif;
+  font-size:16px;
+  line-height:1.55;
+}
+h1,h2,h3,.eyebrow,.mono,button,input,select,label.field-label{
+  font-family:'Space Grotesk', sans-serif;
+}
+.mono, .tabular{ font-family:'IBM Plex Mono', monospace; }
+
+a{color:var(--slate);}
+:focus-visible{ outline:2px solid var(--slate); outline-offset:2px; }
+
+/* ---------- layout shells ---------- */
+.wrap{ max-width:1120px; margin:0 auto; padding:0 28px; }
+.eyebrow{
+  font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--moss-deep); font-weight:600; margin:0 0 10px;
+}
+
+/* ---------- nav ---------- */
+nav{
+  position:sticky; top:0; z-index:40;
+  background:rgba(236,238,229,0.88); backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);
+}
+nav .wrap{ display:flex; align-items:center; justify-content:space-between; height:64px; }
+.brand{ display:flex; align-items:center; gap:10px; font-weight:600; font-size:17px; }
+.brand-mark{ width:22px; height:22px; }
+nav .links{ display:flex; gap:26px; font-size:14px; font-family:'Space Grotesk',sans-serif; }
+nav .links a{ color:var(--ink-soft); text-decoration:none; }
+nav .links a:hover{ color:var(--ink); }
+
+/* ---------- hero ---------- */
+.hero{ position:relative; overflow:hidden; border-bottom:1px solid var(--line); }
+.hero .wrap{ position:relative; padding:88px 28px 0; display:grid; grid-template-columns:1.1fr 1fr; gap:40px; align-items:end; }
+.hero h1{
+  font-size:clamp(40px,5.4vw,72px); line-height:1.02; margin:0 0 22px; font-weight:700;
+  letter-spacing:-0.01em;
+}
+.hero h1 em{ font-style:normal; color:var(--rust); }
+.hero p.lede{ font-size:19px; color:var(--ink-soft); max-width:440px; margin:0 0 30px; }
+.cta{
+  display:inline-flex; align-items:center; gap:10px;
+  background:var(--ink); color:var(--paper); border:none;
+  font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15px;
+  padding:14px 22px; border-radius:var(--radius); cursor:pointer;
+  text-decoration:none;
+}
+.cta:hover{ background:var(--moss-deep); }
+.hero-chart{ position:relative; height:340px; }
+.hero-chart svg{ width:100%; height:100%; overflow:visible; }
+.keeling-line{
+  fill:none; stroke:var(--rust); stroke-width:2.5;
+  stroke-dasharray:1400; stroke-dashoffset:1400;
+  animation:draw 2.6s ease-out .3s forwards;
+}
+@keyframes draw{ to{ stroke-dashoffset:0; } }
+.grid-line{ stroke:var(--line); stroke-width:1; }
+.axis-label{ font-family:'IBM Plex Mono',monospace; font-size:11px; fill:var(--ink-soft); }
+.ppm-tag{
+  position:absolute; top:8px; right:0; text-align:right;
+  font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft);
+}
+.ppm-tag b{ display:block; font-size:26px; color:var(--rust); font-weight:500; }
+
+@media (prefers-reduced-motion: reduce){
+  .keeling-line{ animation:none; stroke-dashoffset:0; }
+}
+
+/* ---------- intro strip ---------- */
+.intro{ border-bottom:1px solid var(--line); background:var(--paper-deep); }
+.intro .wrap{ padding:26px 28px; display:flex; gap:36px; flex-wrap:wrap; font-size:14px; color:var(--ink-soft); }
+.intro .stat{ font-family:'IBM Plex Mono',monospace; color:var(--ink); font-weight:500; }
+
+/* ---------- main two-column: ledger + balance ---------- */
+main{ padding:64px 0 120px; }
+.section-head{ max-width:640px; margin:0 0 40px; }
+.section-head h2{ font-size:34px; margin:0 0 12px; font-weight:700; }
+.section-head p{ color:var(--ink-soft); font-size:16px; margin:0; }
+
+.ledger-shell{ display:grid; grid-template-columns:1fr 320px; gap:32px; align-items:start; }
+
+.entry{
+  background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:26px 26px 8px; margin-bottom:18px;
+}
+.entry-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:6px; }
+.entry-no{ font-family:'IBM Plex Mono',monospace; color:var(--moss-deep); font-size:13px; font-weight:500; }
+.entry-head h3{ font-size:19px; margin:0; font-weight:600; }
+.entry-note{ color:var(--ink-soft); font-size:13.5px; margin:0 0 18px; }
+
+.field-row{ display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:14px 0; border-top:1px solid var(--line); }
+.field-row:first-of-type{ border-top:none; }
+.field{ display:flex; flex-direction:column; gap:8px; }
+.field-label{ font-size:13px; color:var(--ink-soft); display:flex; justify-content:space-between; }
+.field-label .val{ font-family:'IBM Plex Mono',monospace; color:var(--ink); font-weight:500; }
+input[type=range]{
+  -webkit-appearance:none; width:100%; height:4px; background:var(--line-strong); border-radius:2px; outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:var(--moss); border:2px solid var(--card); cursor:pointer; margin-top:-1px;
+}
+input[type=range]::-moz-range-thumb{
+  width:16px; height:16px; border-radius:50%; background:var(--moss); border:2px solid var(--card); cursor:pointer;
+}
+select, input[type=number]{
+  font-family:'Space Grotesk',sans-serif; font-size:14px; padding:9px 10px;
+  border:1px solid var(--line-strong); border-radius:var(--radius); background:var(--paper); color:var(--ink);
+}
+.check{ display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-soft); font-family:'Space Grotesk',sans-serif; }
+.check input{ width:16px; height:16px; accent-color:var(--moss); }
+
+/* ---------- balance panel ---------- */
+.balance{
+  position:sticky; top:88px;
+  background:var(--ink); color:var(--paper);
+  border-radius:var(--radius); padding:28px 24px 22px;
+}
+.balance .eyebrow{ color:var(--amber); }
+.gauge-wrap{ display:flex; justify-content:center; margin:6px 0 4px; }
+.gauge-total{ text-align:center; }
+.gauge-total .num{ font-family:'IBM Plex Mono',monospace; font-size:38px; font-weight:500; letter-spacing:-0.01em; }
+.gauge-total .unit{ font-size:13px; color:#C9CFC5; margin-top:-4px; }
+.gauge-status{
+  margin-top:14px; padding:12px 14px; border-radius:var(--radius);
+  background:rgba(255,255,255,0.06); font-size:13.5px; line-height:1.5; color:#DCE1D6;
+}
+.gauge-status b{ color:#fff; }
+.budget-bar{ margin-top:16px; }
+.budget-bar .track{ height:6px; background:rgba(255,255,255,0.14); border-radius:3px; position:relative; overflow:hidden; }
+.budget-bar .fill{ height:100%; background:var(--rust); border-radius:3px; transition:width .4s ease; }
+.budget-bar .marks{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:#9AA398; margin-top:6px; }
+
+.breakdown{ margin-top:22px; }
+.breakdown-row{ display:grid; grid-template-columns:70px 1fr 46px; gap:10px; align-items:center; font-size:12.5px; margin-bottom:9px; }
+.breakdown-row .track{ height:7px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden; }
+.breakdown-row .fill{ height:100%; border-radius:3px; transition:width .4s ease; }
+.breakdown-row .val{ font-family:'IBM Plex Mono',monospace; text-align:right; color:#DCE1D6; }
+
+/* ---------- tips ---------- */
+.tips{ margin-top:64px; }
+.tips-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+.tip{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
+.tip .eyebrow{ color:var(--rust); }
+.tip p{ margin:0; font-size:14.5px; color:var(--ink-soft); }
+.tip strong{ display:block; color:var(--ink); font-family:'Space Grotesk',sans-serif; font-size:15px; margin-bottom:6px; }
+
+/* ---------- footer ---------- */
+footer{ border-top:1px solid var(--line-strong); background:var(--paper-deep); }
+footer .wrap{ padding:36px 28px; display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; font-size:13px; color:var(--ink-soft); }
+footer .sdg-chip{
+  display:inline-flex; align-items:center; gap:8px; font-family:'Space Grotesk',sans-serif;
+  background:var(--moss); color:#fff; padding:6px 12px; border-radius:2px; font-size:12.5px; font-weight:600;
+}
+
+@media (max-width:880px){
+  .hero .wrap{ grid-template-columns:1fr; padding-top:56px; }
+  .hero-chart{ height:220px; order:-1; }
+  .ledger-shell{ grid-template-columns:1fr; }
+  .balance{ position:static; }
+  .field-row{ grid-template-columns:1fr; }
+  .tips-grid{ grid-template-columns:1fr; }
+  nav .links{ display:none; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#3F6B4F" stroke-width="2"/><path d="M7 13c1.5-4 3-5 5-5s3.5 1 5 5" fill="none" stroke="#A6432B" stroke-width="2" stroke-linecap="round"/></svg>
+      Carbon Ledger
+    </div>
+    <div class="links">
+      <a href="#ledger">The Ledger</a>
+      <a href="#tips">Reduce it</a>
+      <a href="#method">Method</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">SDG 13 — Climate Action</p>
+      <h1>Every choice<br>leaves a line<br>on <em>the chart</em>.</h1>
+      <p class="lede">Since 1958, a single measuring station on a Hawaiian volcano has recorded the atmosphere's rising carbon. Your own habits draw a smaller version of that same line. Open your ledger and see where yours points.</p>
+      <a href="#ledger" class="cta">Open the ledger ↓</a>
+    </div>
+    <div class="hero-chart">
+      <div class="ppm-tag">ATMOSPHERIC CO₂, MAUNA LOA<b>429 ppm</b></div>
+      <svg viewBox="0 0 480 340" preserveAspectRatio="xMidYMid meet">
+        <line class="grid-line" x1="40" y1="60" x2="40" y2="300"/>
+        <line class="grid-line" x1="40" y1="300" x2="460" y2="300"/>
+        <text class="axis-label" x="6" y="64">440</text>
+        <text class="axis-label" x="6" y="184">380</text>
+        <text class="axis-label" x="10" y="304">320</text>
+        <text class="axis-label" x="40" y="320">1960</text>
+        <text class="axis-label" x="410" y="320">2026</text>
+        <path class="keeling-line" d="M40,290 C90,285 100,270 130,262 C160,254 170,240 200,228 C230,216 240,200 270,186 C300,172 310,156 340,138 C370,120 380,100 410,80 C425,70 440,66 455,64"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="intro">
+  <div class="wrap">
+    <div>Global average: <span class="stat">4.7 t CO₂e / person / year</span></div>
+    <div>1.5°C fair-share budget: <span class="stat">~2.0 t CO₂e / person / year</span></div>
+    <div>Your ledger updates live as you enter each line.</div>
+  </div>
+</section>
+
+<main>
+  <div class="wrap">
+
+    <div class="section-head" id="ledger">
+      <p class="eyebrow">The Ledger</p>
+      <h2>Five entries. One balance.</h2>
+      <p>Fill in what applies to your household. Nothing is sent anywhere — every figure is recalculated in your browser the moment you move a slider.</p>
+    </div>
+
+    <div class="ledger-shell">
+      <div class="entries">
+
+        <div class="entry">
+          <div class="entry-head"><span class="entry-no">No. 01</span><h3>Transport</h3></div>
+          <p class="entry-note">Your own driving and public transport use, weekly.</p>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label">Car distance / week <span class="val" id="carKmVal">100 km</span></label>
+              <input type="range" id="carKm" min="0" max="600" step="10" value="100">
+            </div>
+            <div class="field">
+              <label class="field-label">Vehicle type</label>
+              <select id="carType">
+                <option value="0.192">Petrol / diesel</option>
+                <option value="0.14">Hybrid</option>
+                <option value="0.053">Electric (grid mix)</option>
+                <option value="0">No car</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label">Bus / train / metro / week <span class="val" id="publicKmVal">20 km</span></label>
+              <input type="range" id="publicKm" min="0" max="400" step="10" value="20">
+            </div>
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="entry-head"><span class="entry-no">No. 02</span><h3>Home energy</h3></div>
+          <p class="entry-note">Electricity use and how much of it is renewable.</p>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label">Electricity / month <span class="val" id="elecVal">250 kWh</span></label>
+              <input type="range" id="elec" min="0" max="1200" step="10" value="250">
+            </div>
+            <div class="field">
+              <label class="field-label">Share from renewables <span class="val" id="renewVal">0%</span></label>
+              <input type="range" id="renew" min="0" max="100" step="5" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="entry-head"><span class="entry-no">No. 03</span><h3>Diet</h3></div>
+          <p class="entry-note">Diet is one of the biggest single levers in a personal footprint.</p>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label">Typical diet</label>
+              <select id="diet">
+                <option value="3.3">Meat with most meals</option>
+                <option value="2.5" selected>Average / occasional meat</option>
+                <option value="1.7">Vegetarian</option>
+                <option value="1.5">Vegan</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="entry-head"><span class="entry-no">No. 04</span><h3>Flights</h3></div>
+          <p class="entry-note">A single long-haul flight can outweigh months of driving.</p>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label">Short-haul flights / year <span class="val" id="shortFlightVal">0</span></label>
+              <input type="range" id="shortFlight" min="0" max="12" step="1" value="0">
+            </div>
+            <div class="field">
+              <label class="field-label">Long-haul flights / year <span class="val" id="longFlightVal">0</span></label>
+              <input type="range" id="longFlight" min="0" max="8" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="entry-head"><span class="entry-no">No. 05</span><h3>Waste</h3></div>
+          <p class="entry-note">What leaves the household, and whether it gets a second life.</p>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label">Waste bags / week <span class="val" id="wasteVal">3</span></label>
+              <input type="range" id="waste" min="0" max="14" step="1" value="3">
+            </div>
+            <div class="field" style="justify-content:center;">
+              <label class="check"><input type="checkbox" id="recycle" checked> We sort and recycle regularly</label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <aside class="balance">
+        <p class="eyebrow">Running balance</p>
+        <div class="gauge-wrap">
+          <svg width="220" height="130" viewBox="0 0 220 130">
+            <path d="M20,120 A100,100 0 0,1 84,32" fill="none" stroke="#3F6B4F" stroke-width="14" stroke-linecap="round"/>
+            <path d="M84,32 A100,100 0 0,1 156,32" fill="none" stroke="#C68A3D" stroke-width="14" stroke-linecap="round"/>
+            <path d="M156,32 A100,100 0 0,1 200,120" fill="none" stroke="#A6432B" stroke-width="14" stroke-linecap="round"/>
+            <g id="needle" transform="rotate(-90 110 120)">
+              <line x1="110" y1="120" x2="110" y2="34" stroke="#F5F6F0" stroke-width="3"/>
+              <circle cx="110" cy="120" r="6" fill="#F5F6F0"/>
+            </g>
+          </svg>
+        </div>
+        <div class="gauge-total">
+          <div class="num" id="totalTons">0.0</div>
+          <div class="unit">tons CO₂e / year</div>
+        </div>
+        <div class="gauge-status" id="statusText">Fill in your ledger to see where you stand against the 2-ton fair-share budget.</div>
+        <div class="budget-bar">
+          <div class="track"><div class="fill" id="budgetFill" style="width:0%"></div></div>
+          <div class="marks"><span>0 t</span><span>2 t budget</span><span>10 t</span></div>
+        </div>
+        <div class="breakdown" id="breakdown"></div>
+      </aside>
+    </div>
+
+    <section class="tips" id="tips">
+      <div class="section-head">
+        <p class="eyebrow">Next entry</p>
+        <h2>Where to cut first</h2>
+        <p>Based on your ledger's largest lines, these move the number the most.</p>
+      </div>
+      <div class="tips-grid" id="tipsGrid"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer id="method">
+  <div class="wrap">
+    <div>
+      <span class="sdg-chip">SDG 13 · Climate Action</span>
+      <p style="margin-top:14px; max-width:480px;">Carbon Ledger estimates a household's annual footprint using published average emission factors for transport, electricity, diet, air travel, and waste. It is built for education and self-comparison, not for offsetting or regulatory reporting.</p>
+    </div>
+    <div style="max-width:340px;">
+      <strong style="font-family:'Space Grotesk',sans-serif;">Future scope</strong>
+      <p style="margin-top:8px;">Planned additions: monthly tracking with saved history, region-specific grid factors, and a shareable household comparison.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+function $(id){ return document.getElementById(id); }
+const ids = ['carKm','carType','publicKm','elec','renew','diet','shortFlight','longFlight','waste','recycle'];
+
+function syncLabels(){
+  $('carKmVal').textContent = $('carKm').value + ' km';
+  $('publicKmVal').textContent = $('publicKm').value + ' km';
+  $('elecVal').textContent = $('elec').value + ' kWh';
+  $('renewVal').textContent = $('renew').value + '%';
+  $('shortFlightVal').textContent = $('shortFlight').value;
+  $('longFlightVal').textContent = $('longFlight').value;
+  $('wasteVal').textContent = $('waste').value;
+}
+
+function calculate(){
+  syncLabels();
+
+  const carKm = parseFloat($('carKm').value);
+  const carFactor = parseFloat($('carType').value);
+  const publicKm = parseFloat($('publicKm').value);
+  const elecKwh = parseFloat($('elec').value);
+  const renewShare = parseFloat($('renew').value) / 100;
+  const dietFactor = parseFloat($('diet').value);
+  const shortFlights = parseFloat($('shortFlight').value);
+  const longFlights = parseFloat($('longFlight').value);
+  const wasteBags = parseFloat($('waste').value);
+  const recycles = $('recycle').checked;
+
+  // ---- category totals in kg CO2e / year, converted to tons ----
+  const transportKg = (carKm * carFactor + publicKm * 0.06) * 52;
+  const transportT = transportKg / 1000;
+
+  const gridFactor = 0.42 * (1 - renewShare);
+  const homeT = (elecKwh * 12 * gridFactor) / 1000;
+
+  const dietT = dietFactor;
+
+  const flightsT = (shortFlights * 0.3) + (longFlights * 1.6);
+
+  let wasteT = (wasteBags * 52 * 3.5) / 1000; // ~3.5kg CO2e per bag
+  if (recycles) wasteT *= 0.75;
+
+  const total = transportT + homeT + dietT + flightsT + wasteT;
+
+  // ---- gauge ----
+  const clamped = Math.min(total, 10);
+  const angle = -90 + (clamped / 10) * 180;
+  $('needle').setAttribute('transform', `rotate(${angle} 110 120)`);
+  $('totalTons').textContent = total.toFixed(1);
+
+  const pct = Math.min((total / 10) * 100, 100);
+  $('budgetFill').style.width = pct + '%';
+  $('budgetFill').style.background = total <= 2 ? '#3F6B4F' : (total <= 6 ? '#C68A3D' : '#A6432B');
+
+  let status;
+  if (total <= 2) status = `<b>Within the fair-share budget.</b> Your footprint sits at or under the ~2 t/year figure widely cited as a sustainable per-person share.`;
+  else if (total <= 4.7) status = `<b>Below the global average</b> of 4.7 t/year, but still above the 2 t fair-share budget.`;
+  else if (total <= 8) status = `<b>Above the global average.</b> A few targeted changes below could bring this down significantly.`;
+  else status = `<b>Well above average.</b> Flights and home energy are usually the fastest levers to pull first.`;
+  $('statusText').innerHTML = status;
+
+  // ---- breakdown ----
+  const cats = [
+    {label:'Transport', value:transportT, color:'#6E9B7C'},
+    {label:'Home', value:homeT, color:'#7FA6BE'},
+    {label:'Diet', value:dietT, color:'#C68A3D'},
+    {label:'Flights', value:flightsT, color:'#A6432B'},
+    {label:'Waste', value:wasteT, color:'#9C8F6E'}
+  ];
+  const max = Math.max(...cats.map(c=>c.value), 0.1);
+  $('breakdown').innerHTML = cats.map(c => `
+    <div class="breakdown-row">
+      <div>${c.label}</div>
+      <div class="track"><div class="fill" style="width:${(c.value/max*100).toFixed(0)}%; background:${c.color}"></div></div>
+      <div class="val">${c.value.toFixed(1)}t</div>
+    </div>`).join('');
+
+  // ---- tips: largest two categories ----
+  const tipBank = {
+    Transport: {t:'Shift one weekly trip', d:'Swapping even one regular car trip a week for transit or cycling can cut this line by 10–20%.'},
+    Home: {t:'Check your electricity mix', d:'Switching to a renewable tariff or adding solar can lower home emissions faster than most behaviour changes.'},
+    Diet: {t:'Cut meat by a few meals', d:'Moving from daily meat to a few plant-based meals a week is one of the largest single reductions available.'},
+    Flights: {t:'Combine or reduce long-haul trips', d:'One fewer long-haul flight a year can outweigh months of other changes combined.'},
+    Waste: {t:'Sort before you toss', d:'Consistent recycling and composting typically cuts this line by 20–30%.'}
+  };
+  const ranked = [...cats].sort((a,b)=>b.value-a.value).slice(0,3);
+  $('tipsGrid').innerHTML = ranked.map((c,i) => `
+    <div class="tip">
+      <p class="eyebrow">Priority ${i+1}</p>
+      <strong>${tipBank[c.label].t}</strong>
+      <p>${tipBank[c.label].d}</p>
+    </div>`).join('');
+}
+
+ids.forEach(id => $(id).addEventListener('input', calculate));
+calculate();
+</script>
+
+</body>
+</html>
